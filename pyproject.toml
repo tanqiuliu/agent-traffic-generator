@@ -59,3 +59,6 @@ ignore = ["SIM108", "B008"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+    "functional: black-box functional tests exercising real sockets and the CLI (see docs/functional-tests.md)",
+]

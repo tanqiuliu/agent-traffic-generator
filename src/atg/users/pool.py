@@ -69,6 +69,8 @@ def build_users(name: str, cfg: UserPoolConfig) -> list[User]:
                     value = getattr(tpl, field_name)
                     if isinstance(value, str):
                         setattr(tpl, field_name, value.format(i=i))
+                if tpl.headers:
+                    tpl.headers = {k: v.format(i=i) for k, v in tpl.headers.items()}
                 creds = provider_from_config(tpl)
             attrs = {k: (v.format(i=i) if isinstance(v, str) else v)
                      for k, v in cfg.template.attributes.items()}
