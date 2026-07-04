@@ -100,6 +100,29 @@ async def agent_session(ctx: TxContext) -> None:
 Reference it from YAML (`transaction: my_module:agent_session` or the registered name) and
 list the module under `run.modules`.
 
+## Running tests
+
+Two suites, both run in CI on every push:
+
+```bash
+pip install -e ".[dev]"
+
+pytest                        # everything (~45s)
+pytest -m "not functional"    # unit/component tests only (fast, in-process fakes)
+pytest tests/functional       # black-box functional tests (real HTTP/SSE server + CLI)
+ruff check .                  # lint
+```
+
+- **Unit/component tests** (`tests/`) exercise the Python APIs directly — scheduler math,
+  pools, samplers, adapters against mock transports.
+- **Functional tests** (`tests/functional/`, marker `functional`) drive `atg run` with
+  generated YAML configs against a spy-instrumented local HTTP/SSE server, asserting rates,
+  tenant headers, concurrency caps, and TTFT from the *server's* observations. The design and
+  requirement-to-test matrix live in [docs/functional-tests.md](docs/functional-tests.md).
+
+Timing-sensitive assertions use generous tolerances; if a functional test flakes on a heavily
+loaded machine, re-run it in isolation before suspecting a regression.
+
 ## Status
 
 Alpha (`0.1.x`). Implemented: open/closed engine with staircase stages, multiprocess workers,

@@ -13,7 +13,8 @@ pip install -e ".[dev]"
 
 ## Workflow
 
-- Run the tests: `pytest`
+- Run the tests: `pytest` (or `pytest -m "not functional"` for the fast unit suite,
+  `pytest tests/functional` for the black-box suite — see docs/functional-tests.md)
 - Lint: `ruff check .`
 - Both must pass in CI before merge.
 
