@@ -1,0 +1,30 @@
+# Load test against an A2A (Agent2Agent protocol) endpoint via JSON-RPC
+# message/send. The session tracks the server-assigned task id, so multi-turn
+# conversations follow the input-required -> completed task lifecycle.
+#
+# Point `url` at your A2A agent, then:  atg run examples/a2a.yaml
+
+run:
+  name: a2a-agent
+  seed: 13
+
+targets:
+  agent:
+    type: a2a
+    url: http://localhost:9999/           # your agent's JSON-RPC endpoint
+    # headers: { Authorization: "Bearer ..." }   # or per-user credentials below
+
+scenarios:
+  - name: sessions
+    target: agent
+    transaction: conversation
+    timeout: 120s
+    simulated_user:
+      fixed_turns:
+        - "I want to book a flight"
+        - "To Lisbon, next Tuesday"
+    load:
+      mode: open
+      max_vus: 20
+      stages:
+        - { rate: 2/s, duration: 2m }

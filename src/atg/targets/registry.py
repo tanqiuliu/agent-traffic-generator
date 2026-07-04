@@ -6,19 +6,25 @@ from typing import Any
 
 from atg.config.loader import resolve_ref
 from atg.config.schema import TargetConfig
+from atg.targets.a2a import A2ATarget
+from atg.targets.anthropic import AnthropicTarget
 from atg.targets.base import BaseTarget
+from atg.targets.bedrock import BedrockTarget
 from atg.targets.http import HTTPTarget
 from atg.targets.inprocess import InProcessTarget
 from atg.targets.openai_chat import OpenAIChatTarget
 
 _BUILTIN: dict[str, type[BaseTarget]] = {
+    "a2a": A2ATarget,
+    "anthropic": AnthropicTarget,
+    "bedrock": BedrockTarget,
     "http": HTTPTarget,
     "inprocess": InProcessTarget,
     "openai_chat": OpenAIChatTarget,
 }
 
 # Adapters designed but not yet implemented (design §8 / milestones M3+).
-_PLANNED = {"openai_responses", "anthropic", "bedrock", "a2a", "sse", "websocket"}
+_PLANNED = {"openai_responses", "sse", "websocket"}
 
 
 def build_target(cfg: TargetConfig) -> BaseTarget:

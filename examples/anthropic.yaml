@@ -1,0 +1,36 @@
+# Load test against the Anthropic Messages API (streaming, multi-turn).
+# Requires ANTHROPIC_API_KEY in the environment.
+#
+# Run with:  atg run examples/anthropic.yaml
+
+run:
+  name: anthropic-conversations
+  seed: 21
+  goodput: { ttft: 1500ms, tx_latency: 60s }
+
+targets:
+  claude:
+    type: anthropic
+    model: claude-haiku-4-5-20251001      # cheap + fast; swap for your model
+    system: "You are a terse but helpful assistant."
+    params: { max_tokens: 256 }
+
+user_pools:
+  keys:
+    users:
+      - { id: key-1, credentials: { api_key_env: ANTHROPIC_API_KEY } }
+
+scenarios:
+  - name: chat
+    target: claude
+    user_pool: keys
+    transaction: conversation
+    timeout: 120s
+    simulated_user:
+      fixed_turns:                        # scripted turns: no simulator LLM cost
+        - "Recommend a science fiction novel."
+        - "Why that one? One sentence."
+    load:
+      mode: open
+      stages:
+        - { rate: 0.2/s, duration: 60s }

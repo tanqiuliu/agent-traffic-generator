@@ -129,4 +129,4 @@ def test_registry_planned_target_message():
     from atg.targets.registry import build_target
 
     with pytest.raises(NotImplementedError, match="planned"):
-        build_target(TargetConfig.model_validate({"type": "bedrock"}))
+        build_target(TargetConfig.model_validate({"type": "openai_responses"}))

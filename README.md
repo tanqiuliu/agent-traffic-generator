@@ -27,8 +27,10 @@ frameworks (Locust, k6, GuideLLM, τ-bench, …).
   noisy-neighbor tests a config file, not a custom harness.
 - **Transactions as code** — `@transaction` async functions using any asyncio SDK; or use the
   built-in `invoke` / `conversation` transactions with zero code.
-- **Agentic targets** — `openai_chat` (OpenAI-compatible, streaming SSE), generic `http`,
-  `inprocess` (wrap any Python callable); more adapters planned (Bedrock, Anthropic, A2A).
+- **Agentic targets** — `openai_chat` (OpenAI-compatible, streaming SSE), `anthropic`
+  (Messages API, streaming), `bedrock` (Converse/ConverseStream, per-tenant AWS profiles),
+  `a2a` (Agent2Agent JSON-RPC with task continuity), generic `http`, and `inprocess`
+  (wrap any Python callable).
 - **Simulated users** — scripted turn replay (deterministic, free) or LLM-driven persona +
   scenario conversations with layered stop conditions and token budgets.
 - **Dataset-driven cases** — JSONL/CSV/inline sources with weights, shuffling, seeds, trials.
@@ -126,10 +128,10 @@ loaded machine, re-run it in isolation before suspecting a regression.
 ## Status
 
 Alpha (`0.1.x`). Implemented: open/closed engine with staircase stages, multiprocess workers,
-multi-tenant user pools, `http` / `inprocess` / `openai_chat` targets, scripted + LLM simulated
-users, dataset case sources, goodput metrics, CLI (`run` / `validate` / `plan` / `report`).
-Planned next (design §14–15): Bedrock/Anthropic/A2A adapters, OTLP/Prometheus export, replay
-CLI, web UI. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+multi-tenant user pools, `http` / `inprocess` / `openai_chat` / `anthropic` / `bedrock` / `a2a`
+targets, scripted + LLM simulated users, dataset case sources, goodput metrics, CLI
+(`run` / `validate` / `plan` / `report`). Planned next (design §14–15): OTLP/Prometheus export,
+replay CLI, web UI. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

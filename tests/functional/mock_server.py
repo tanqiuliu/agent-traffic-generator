@@ -78,6 +78,10 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send_sse(spy, reply)
             else:
                 self._send_json(200, _chat_body(reply))
+        elif self.path == "/anthropic/v1/messages":
+            self._route_anthropic(spy, body)
+        elif self.path == "/a2a":
+            self._route_a2a(spy, body)
         elif self.path == "/sim/v1/chat/completions":
             # Stateless mock LLM for the user simulator: the payload's role-flipped
             # transcript tells us how many turns the simulator has already sent.
@@ -90,6 +94,75 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(200, _chat_body(text, total_tokens=spy.sim_tokens_per_turn))
         else:
             self._send_json(404, {"error": f"no route {self.path}"})
+
+    def _route_anthropic(self, spy: MockAgentServer, body: dict) -> None:
+        """Anthropic Messages API: SSE event stream or non-streaming JSON."""
+        messages = body.get("messages", [])
+        reply = f"reply-{len(messages)}"
+        if not body.get("stream"):
+            self._send_json(200, {
+                "id": "msg_mock", "type": "message", "role": "assistant",
+                "content": [{"type": "text", "text": reply}],
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 5, "output_tokens": 3},
+            })
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+
+        def emit(payload: dict) -> None:
+            self.wfile.write(
+                f"event: {payload['type']}\ndata: {json.dumps(payload)}\n\n".encode()
+            )
+            self.wfile.flush()
+
+        emit({"type": "message_start", "message": {"id": "msg_mock", "role": "assistant"}})
+        emit({"type": "content_block_start", "index": 0,
+              "content_block": {"type": "text", "text": ""}})
+        if spy.ttft_delay:
+            time.sleep(spy.ttft_delay)
+        for i in range(0, len(reply), 4):
+            if i and spy.chunk_delay:
+                time.sleep(spy.chunk_delay)
+            emit({"type": "content_block_delta", "index": 0,
+                  "delta": {"type": "text_delta", "text": reply[i:i + 4]}})
+        emit({"type": "content_block_stop", "index": 0})
+        emit({"type": "message_delta", "delta": {"stop_reason": "end_turn"},
+              "usage": {"output_tokens": 3}})
+        emit({"type": "message_stop"})
+
+    def _route_a2a(self, spy: MockAgentServer, body: dict) -> None:
+        """A2A JSON-RPC agent that needs one clarification: the first message of a
+        task returns input-required; the follow-up completes the task."""
+        rpc_id = body.get("id")
+        if body.get("method") != "message/send":
+            self._send_json(200, {"jsonrpc": "2.0", "id": rpc_id,
+                                  "error": {"code": -32601, "message": "method not found"}})
+            return
+        message = body["params"]["message"]
+        text = "".join(p.get("text", "") for p in message.get("parts", []))
+        task_id = message.get("taskId")
+        with spy._lock:
+            if task_id and task_id in spy.a2a_tasks:
+                spy.a2a_tasks[task_id].append(text)
+                result = {
+                    "kind": "task", "id": task_id, "contextId": f"ctx-{task_id}",
+                    "status": {"state": "completed"},
+                    "artifacts": [{"artifactId": "a1", "parts": [
+                        {"kind": "text",
+                         "text": f"done: {' + '.join(spy.a2a_tasks[task_id])}"}]}],
+                }
+            else:
+                task_id = f"task-{len(spy.a2a_tasks) + 1}"
+                spy.a2a_tasks[task_id] = [text]
+                result = {
+                    "kind": "task", "id": task_id, "contextId": f"ctx-{task_id}",
+                    "status": {"state": "input-required",
+                               "message": {"role": "agent", "parts": [
+                                   {"kind": "text", "text": f"clarify: {text}?"}]}},
+                }
+        self._send_json(200, {"jsonrpc": "2.0", "id": rpc_id, "result": result})
 
     def _send_json(self, status: int, payload: dict) -> None:
         data = json.dumps(payload).encode()
@@ -141,6 +214,7 @@ class MockAgentServer:
         self.chunk_delay = 0.0
         self.sim_stop_after = 2
         self.sim_tokens_per_turn = 10
+        self.a2a_tasks: dict[str, list[str]] = {}
 
     def start(self) -> MockAgentServer:
         self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)

@@ -1,0 +1,58 @@
+# Multi-tenant load against Amazon Bedrock: two tenants = two AWS profiles,
+# each with its own traffic pattern (noisy-neighbor shape).
+# Uses Nova Micro — the cheapest Converse-capable model. Requires: pip install 'atg[aws]'
+#
+# Run with:  atg run examples/bedrock_multitenant.yaml
+
+run:
+  name: bedrock-tenants
+  seed: 5
+  goodput: { ttft: 2s, tx_latency: 30s }
+
+targets:
+  nova:
+    type: bedrock
+    model: us.amazon.nova-micro-v1:0
+    region: us-west-2
+    system: "Answer in one short sentence."
+    inference_config: { maxTokens: 80 }
+
+user_pools:
+  team_default:
+    users:
+      - { id: default-user, credentials: { aws_profile: default, region: us-west-2 } }
+  team_admin:
+    users:
+      - { id: admin-user, credentials: { aws_profile: Admin, region: us-west-2 } }
+
+scenarios:
+  - name: steady-tenant
+    target: nova
+    user_pool: team_default
+    transaction: invoke
+    timeout: 60s
+    load:
+      mode: open
+      stages: [{ rate: 6/m, duration: 2m }]
+    cases:
+      sources:
+        - inline:
+            - { input: "Name one classic sci-fi novel." }
+            - { input: "What is the capital of Portugal?" }
+
+  - name: bursty-tenant
+    target: nova
+    user_pool: team_admin
+    transaction: invoke
+    timeout: 60s
+    load:
+      mode: open
+      max_vus: 10
+      stages:
+        - { rate: 0/m,  duration: 40s }
+        - { rate: 30/m, duration: 40s }     # the burst
+        - { rate: 0/m,  duration: 40s }
+    cases:
+      sources:
+        - inline:
+            - { input: "Give me a two-word movie title." }

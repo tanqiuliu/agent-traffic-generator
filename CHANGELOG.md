@@ -2,6 +2,18 @@
 
 ## 0.1.0 (unreleased)
 
+Added after the initial implementation:
+
+- Target adapters: `anthropic` (Messages API over httpx with SSE streaming),
+  `bedrock` (Converse/ConverseStream via boto3, per-tenant AWS profiles/keys,
+  live-tested against Amazon Nova Micro), `a2a` (Agent2Agent JSON-RPC
+  `message/send` with server-managed task/context continuity and
+  input-required -> AwaitingInput mapping). Examples: `examples/anthropic.yaml`,
+  `examples/bedrock_multitenant.yaml`, `examples/a2a.yaml`. The `atg[aws]`
+  extra now installs boto3.
+
+Initial implementation (design milestones M1–M4 core):
+
 Initial implementation (design milestones M1–M4 core):
 
 - Open-workload arrival scheduler (constant / Poisson / gamma interarrivals) with staircase,
