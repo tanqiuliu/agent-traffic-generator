@@ -17,18 +17,19 @@ targets:
     system: "Answer in one short sentence."
     inference_config: { maxTokens: 80 }
 
+# Replace the profile names with AWS profiles from your ~/.aws/config.
 user_pools:
-  team_default:
+  team_a:
     users:
-      - { id: default-user, credentials: { aws_profile: default, region: us-west-2 } }
-  team_admin:
+      - { id: team-a-user, credentials: { aws_profile: default, region: us-west-2 } }
+  team_b:
     users:
-      - { id: admin-user, credentials: { aws_profile: Admin, region: us-west-2 } }
+      - { id: team-b-user, credentials: { aws_profile: team-b, region: us-west-2 } }
 
 scenarios:
   - name: steady-tenant
     target: nova
-    user_pool: team_default
+    user_pool: team_a
     transaction: invoke
     timeout: 60s
     load:
@@ -42,7 +43,7 @@ scenarios:
 
   - name: bursty-tenant
     target: nova
-    user_pool: team_admin
+    user_pool: team_b
     transaction: invoke
     timeout: 60s
     load:
