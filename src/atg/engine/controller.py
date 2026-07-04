@@ -7,6 +7,7 @@ import json
 import multiprocessing as mp
 import os
 import queue as queue_mod
+import shutil
 import time
 from datetime import datetime
 from pathlib import Path
@@ -24,9 +25,11 @@ _PROGRESS_INTERVAL = 5.0
 
 
 class LoadRunner:
-    def __init__(self, config: Config, base_dir: Path, console: Console | None = None):
+    def __init__(self, config: Config, base_dir: Path, console: Console | None = None,
+                 config_path: Path | None = None):
         self.config = config
         self.base_dir = base_dir
+        self.config_path = config_path  # original YAML, copied into artifacts for replay
         self.console = console or Console()
         self.aggregator = Aggregator(goodput=config.run.goodput)
         self._jsonl: TextIO | None = None
@@ -91,6 +94,8 @@ class LoadRunner:
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         self.out_dir = self.base_dir / run_cfg.output_dir / f"{run_cfg.name}-{stamp}"
         self.out_dir.mkdir(parents=True, exist_ok=True)
+        if self.config_path is not None and self.config_path.exists():
+            shutil.copy(self.config_path, self.out_dir / "config.yaml")
         if "jsonl" in run_cfg.outputs:
             self._jsonl = open(  # noqa: SIM115  (closed in the finally block below)
                 self.out_dir / "transactions.jsonl", "w"
@@ -122,6 +127,7 @@ class LoadRunner:
                 "workers": workers,
                 "started_at": started_at,
                 "duration_s": round(time.monotonic() - self._started, 3),
+                "base_dir": str(self.base_dir),
             },
             "summary": summary,
         }

@@ -38,6 +38,7 @@ class TxRecord:
     termination_reason: str | None = None
     drop_reason: str | None = None
     error: str | None = None
+    seed: int | None = None  # per-execution RNG seed; enables `atg replay`
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -59,4 +60,5 @@ class TxRecord:
             "termination_reason": self.termination_reason,
             "drop_reason": self.drop_reason,
             "error": self.error,
+            "seed": self.seed,
         }

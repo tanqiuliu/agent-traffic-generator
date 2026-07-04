@@ -4,6 +4,11 @@
 
 Added after the initial implementation:
 
+- `atg replay <run_dir> [--tx <case_id>]` re-executes one recorded transaction
+  with its original case, user identity, and per-execution seed — defaulting to
+  the first failure. Runs now copy their config into the output directory and
+  record `seed` on every transaction, so a run dir is self-contained for replay.
+
 - Metrics export for long soaks (design §11): `run.prometheus: {port}` serves a
   dependency-free `/metrics` endpoint (transactions/drops/checks counters plus
   duration and TTFT histograms, all labeled by scenario); `run.otlp: {endpoint,

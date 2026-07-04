@@ -20,7 +20,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
     config_path = Path(args.config).resolve()
     config = load_config(config_path)
     import_run_modules(config, config_path.parent)
-    runner = LoadRunner(config, base_dir=config_path.parent)
+    runner = LoadRunner(config, base_dir=config_path.parent, config_path=config_path)
     result = runner.execute()
     render_summary(result)
     return 0
@@ -73,6 +73,26 @@ def _cmd_plan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_replay(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from atg.engine.replay import load_run_artifacts, replay_transaction
+
+    console = Console()
+    selection = load_run_artifacts(args.run_dir, case_id=args.tx,
+                                   config_path=args.config)
+    original = selection.record
+    console.print(f"replaying [bold]{original['case_id']}[/bold] "
+                  f"(scenario={original['scenario']}, user={original['user_id']}, "
+                  f"seed={original.get('seed')}) — "
+                  f"original outcome: {original['outcome']}")
+    fresh = asyncio.run(replay_transaction(selection))
+    console.print_json(json.dumps(fresh.to_dict()))
+    console.print(f"replay outcome: [bold]{fresh.outcome}[/bold] "
+                  f"(original: {original['outcome']})")
+    return 0 if fresh.outcome == "success" else 1
+
+
 def _cmd_report(args: argparse.Namespace) -> int:
     from atg.report.console import render_summary
 
@@ -99,6 +119,14 @@ def main(argv: list[str] | None = None) -> int:
     p_plan = sub.add_parser("plan", help="render the rate-vs-time schedule")
     p_plan.add_argument("config")
     p_plan.set_defaults(fn=_cmd_plan)
+
+    p_replay = sub.add_parser(
+        "replay", help="re-execute one recorded transaction with its original seed"
+    )
+    p_replay.add_argument("run_dir", help="a run output directory (out/<name>-<stamp>)")
+    p_replay.add_argument("--tx", help="case id to replay (default: first failure)")
+    p_replay.add_argument("--config", help="config path override if the run dir has none")
+    p_replay.set_defaults(fn=_cmd_replay)
 
     p_report = sub.add_parser("report", help="re-render a report from run.json")
     p_report.add_argument("run_json")

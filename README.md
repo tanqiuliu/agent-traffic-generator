@@ -53,6 +53,8 @@ pip install -e ".[dev]"          # from a checkout
 atg run examples/quickstart/loadtest.yaml     # noisy-neighbor demo vs a mock agent
 atg plan examples/quickstart/loadtest.yaml    # render the rate schedule without running
 atg validate examples/quickstart/loadtest.yaml
+atg replay out/quickstart-<stamp>             # re-run the first failed transaction
+atg replay out/quickstart-<stamp> --tx <id>   # ...or a specific case, original seed
 ```
 
 A minimal config:
@@ -132,8 +134,9 @@ loaded machine, re-run it in isolation before suspecting a regression.
 Alpha (`0.1.x`). Implemented: open/closed engine with staircase stages, multiprocess workers,
 multi-tenant user pools, `http` / `inprocess` / `openai_chat` / `anthropic` / `bedrock` / `a2a`
 targets, scripted + LLM simulated users, dataset case sources, goodput metrics, CLI
-(`run` / `validate` / `plan` / `report`), Prometheus/OTLP export. Planned next (design §14–15):
-replay CLI, web UI. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+(`run` / `validate` / `plan` / `report` / `replay`), Prometheus/OTLP export. Planned next
+(design §14–15): web UI, multi-host distribution. Contributions welcome — see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

@@ -142,7 +142,7 @@ class ScenarioRuntime:
             record = TxRecord(
                 scenario=self.scenario.name, stage=stage, outcome=SUCCESS,
                 user_id=user.id, user_pool=self.pool.name,
-                case_id=case.id, case_source=case.source,
+                case_id=case.id, case_source=case.source, seed=seed,
             )
             ctx = TxContext(
                 user=user, case=case, target=self.target, scenario=self.scenario.name,
