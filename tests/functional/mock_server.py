@@ -78,6 +78,8 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send_sse(spy, reply)
             else:
                 self._send_json(200, _chat_body(reply))
+        elif self.path == "/otlp/v1/metrics":
+            self._send_json(200, {"partialSuccess": {}})  # OTLP collector stub
         elif self.path == "/anthropic/v1/messages":
             self._route_anthropic(spy, body)
         elif self.path == "/a2a":

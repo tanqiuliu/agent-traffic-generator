@@ -17,6 +17,7 @@ from rich.console import Console
 from atg.config.schema import Config
 from atg.engine.worker import WorkerRuntime, worker_main
 from atg.metrics.aggregate import Aggregator
+from atg.metrics.exporters import MetricsStore, OTLPExporter, PrometheusExporter
 from atg.metrics.records import DROPPED, SUCCESS, TxRecord
 
 _PROGRESS_INTERVAL = 5.0
@@ -33,6 +34,8 @@ class LoadRunner:
         self._started = 0.0
         self._last_progress = 0.0
         self.out_dir: Path | None = None
+        self._store: MetricsStore | None = None
+        self._exporters: list[Any] = []
 
     # -- worker sizing --------------------------------------------------------
 
@@ -55,6 +58,8 @@ class LoadRunner:
 
     def _handle(self, data: dict[str, Any]) -> None:
         self.aggregator.add_dict(data)
+        if self._store is not None:
+            self._store.add(data)
         if self._jsonl is not None:
             self._jsonl.write(json.dumps(data) + "\n")
         outcome = data.get("outcome")
@@ -90,6 +95,7 @@ class LoadRunner:
             self._jsonl = open(  # noqa: SIM115  (closed in the finally block below)
                 self.out_dir / "transactions.jsonl", "w"
             )
+        self._start_exporters()
 
         workers = self.worker_count()
         self.console.log(f"run {run_cfg.name!r}: {len(self.config.scenarios)} scenario(s), "
@@ -104,6 +110,8 @@ class LoadRunner:
         finally:
             if self._jsonl is not None:
                 self._jsonl.close()
+            for exporter in self._exporters:
+                exporter.stop()
         self._maybe_progress(force=True)
 
         summary = self.aggregator.summary()
@@ -122,6 +130,25 @@ class LoadRunner:
                 json.dump(result, f, indent=2)
             self.console.log(f"artifacts written to {self.out_dir}")
         return result
+
+    def _start_exporters(self) -> None:
+        run_cfg = self.config.run
+        if run_cfg.prometheus is None and run_cfg.otlp is None:
+            return
+        self._store = MetricsStore()
+        if run_cfg.prometheus is not None:
+            prom = PrometheusExporter(self._store, port=run_cfg.prometheus.port,
+                                      host=run_cfg.prometheus.host)
+            prom.start()
+            self._exporters.append(prom)
+            self.console.log(f"prometheus metrics at "
+                             f"http://{run_cfg.prometheus.host}:{prom.port}/metrics")
+        if run_cfg.otlp is not None:
+            otlp = OTLPExporter(self._store, endpoint=run_cfg.otlp.endpoint,
+                                run_name=run_cfg.name,
+                                interval=run_cfg.otlp.interval_seconds())
+            otlp.start()
+            self._exporters.append(otlp)
 
     async def _run_inline(self) -> None:
         stopping = False

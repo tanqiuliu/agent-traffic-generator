@@ -1,0 +1,32 @@
+# Long-soak observability: expose Prometheus metrics for scraping and push
+# OTLP metrics to a collector while the load runs.
+#
+#   atg run examples/observability.yaml
+#   curl -s localhost:9464/metrics | grep atg_
+#
+# Metrics (dimensioned by scenario): atg_transactions_total{outcome},
+# atg_arrivals_dropped_total{reason}, atg_checks_failed_total,
+# atg_transaction_duration_seconds / atg_ttft_seconds histograms.
+
+run:
+  name: soak
+  prometheus: { port: 9464 }                       # scrape http://127.0.0.1:9464/metrics
+  # otlp: { endpoint: http://localhost:4318, interval: 10s }   # OTLP/HTTP collector
+
+targets:
+  api:
+    type: http
+    url: http://localhost:8000/agent
+
+scenarios:
+  - name: soak
+    target: api
+    transaction: invoke
+    load:
+      mode: open
+      stages:
+        - { rate: 5/s, duration: 2h }
+    cases:
+      sources:
+        - inline:
+            - { input: "health check question" }

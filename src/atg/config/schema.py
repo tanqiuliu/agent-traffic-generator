@@ -26,6 +26,19 @@ class GoodputConfig(_Model):
         return parse_duration(self.tx_latency) if self.tx_latency is not None else None
 
 
+class PrometheusConfig(_Model):
+    port: int = 9464
+    host: str = "127.0.0.1"
+
+
+class OtlpConfig(_Model):
+    endpoint: str                      # collector base URL; /v1/metrics is appended
+    interval: str | float = "10s"
+
+    def interval_seconds(self) -> float:
+        return parse_duration(self.interval)
+
+
 class RunConfig(_Model):
     name: str = "run"
     seed: int = 0
@@ -34,6 +47,8 @@ class RunConfig(_Model):
     outputs: list[Literal["console", "json", "jsonl"]] = ["console", "json", "jsonl"]
     goodput: GoodputConfig | None = None
     modules: list[str] = Field(default_factory=list)
+    prometheus: PrometheusConfig | None = None
+    otlp: OtlpConfig | None = None
 
 
 class CredentialsConfig(_Model):

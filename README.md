@@ -36,6 +36,8 @@ frameworks (Locust, k6, GuideLLM, τ-bench, …).
 - **Dataset-driven cases** — JSONL/CSV/inline sources with weights, shuffling, seeds, trials.
 - **Metrics that matter** — TTFT, transaction latency percentiles, goodput (SLO-conditioned
   throughput), termination reasons, drops — dimensioned by scenario, stage, and tenant.
+  For long soaks: a Prometheus `/metrics` endpoint and OTLP/HTTP push
+  (`run.prometheus` / `run.otlp`, see [examples/observability.yaml](examples/observability.yaml)).
 - **Scales across cores** — one asyncio event loop per worker process; rate and user pools are
   sharded across workers at plan time.
 
@@ -130,7 +132,7 @@ loaded machine, re-run it in isolation before suspecting a regression.
 Alpha (`0.1.x`). Implemented: open/closed engine with staircase stages, multiprocess workers,
 multi-tenant user pools, `http` / `inprocess` / `openai_chat` / `anthropic` / `bedrock` / `a2a`
 targets, scripted + LLM simulated users, dataset case sources, goodput metrics, CLI
-(`run` / `validate` / `plan` / `report`). Planned next (design §14–15): OTLP/Prometheus export,
+(`run` / `validate` / `plan` / `report`), Prometheus/OTLP export. Planned next (design §14–15):
 replay CLI, web UI. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License

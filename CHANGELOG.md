@@ -4,6 +4,12 @@
 
 Added after the initial implementation:
 
+- Metrics export for long soaks (design §11): `run.prometheus: {port}` serves a
+  dependency-free `/metrics` endpoint (transactions/drops/checks counters plus
+  duration and TTFT histograms, all labeled by scenario); `run.otlp: {endpoint,
+  interval}` pushes the same aggregates as OTLP/HTTP JSON with a final flush at
+  run end. Example: `examples/observability.yaml`.
+
 - Target adapters: `anthropic` (Messages API over httpx with SSE streaming),
   `bedrock` (Converse/ConverseStream via boto3, per-tenant AWS profiles/keys,
   live-tested against Amazon Nova Micro), `a2a` (Agent2Agent JSON-RPC
