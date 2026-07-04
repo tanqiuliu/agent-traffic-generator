@@ -1,0 +1,33 @@
+# Live dashboard demo: a staircase plus a conversational scenario, with the
+# web UI serving live charts (rate, failures, p95 latency, TTFT) per scenario.
+#
+#   atg run examples/dashboard.yaml --ui     # dashboard at http://127.0.0.1:8787
+#
+# --ui holds the dashboard open after the run (Ctrl-C to exit); alternatively
+# configure it here with `run.ui: { port: 8787, hold: true }`.
+
+run:
+  name: dashboard-demo
+  workers: 1
+  modules: [quickstart/agent.py]
+
+targets:
+  agent: { type: inprocess, handler: "agent:support_agent" }
+  api:   { type: inprocess, handler: "agent:api_endpoint" }
+
+scenarios:
+  - name: api-staircase
+    target: api
+    transaction: invoke
+    load:
+      mode: open
+      max_vus: 50
+      stages:
+        - staircase: { start: 5/s, step: 5/s, levels: 3, level_duration: 20s }
+
+  - name: conversations
+    target: agent
+    transaction: conversation
+    simulated_user:
+      fixed_turns: ["hi, I need a refund", "order #1234", "thanks"]
+    load: { mode: open, stages: [{ rate: 2/s, duration: 60s }] }

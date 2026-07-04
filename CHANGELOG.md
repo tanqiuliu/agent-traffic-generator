@@ -4,6 +4,11 @@
 
 Added after the initial implementation:
 
+- Live web dashboard (design §15.1): `atg run --ui` (or `run.ui: {port, hold}`)
+  serves a self-contained page — per-scenario transactions/s with failure and
+  drop series, per-second p95 latency charts, TTFT and outcome tiles — fed by
+  SSE snapshots from the controller; light/dark theme, zero external assets.
+
 - `atg replay <run_dir> [--tx <case_id>]` re-executes one recorded transaction
   with its original case, user identity, and per-execution seed — defaulting to
   the first failure. Runs now copy their config into the output directory and

@@ -40,6 +40,9 @@ frameworks (Locust, k6, GuideLLM, τ-bench, …).
   (`run.prometheus` / `run.otlp`, see [examples/observability.yaml](examples/observability.yaml)).
 - **Scales across cores** — one asyncio event loop per worker process; rate and user pools are
   sharded across workers at plan time.
+- **Live dashboard** — `atg run … --ui` serves a self-contained web dashboard (no CDN assets):
+  per-scenario rate/failure/drop and p95-latency charts, TTFT, and outcome tiles, streamed
+  over SSE ([examples/dashboard.yaml](examples/dashboard.yaml)).
 
 ## Install
 
@@ -134,9 +137,9 @@ loaded machine, re-run it in isolation before suspecting a regression.
 Alpha (`0.1.x`). Implemented: open/closed engine with staircase stages, multiprocess workers,
 multi-tenant user pools, `http` / `inprocess` / `openai_chat` / `anthropic` / `bedrock` / `a2a`
 targets, scripted + LLM simulated users, dataset case sources, goodput metrics, CLI
-(`run` / `validate` / `plan` / `report` / `replay`), Prometheus/OTLP export. Planned next
-(design §14–15): web UI, multi-host distribution. Contributions welcome — see
-[CONTRIBUTING.md](CONTRIBUTING.md).
+(`run` / `validate` / `plan` / `report` / `replay`), Prometheus/OTLP export, live web
+dashboard (`--ui`). Planned next (design §14–15): capacity-search sweep profile, multi-host
+distribution. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

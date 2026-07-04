@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 from rich.console import Console
@@ -19,10 +20,23 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
     config_path = Path(args.config).resolve()
     config = load_config(config_path)
+    if args.ui or args.ui_port:
+        from atg.config.schema import UiConfig
+
+        config.run.ui = UiConfig(port=args.ui_port or 8787, hold=True)
     import_run_modules(config, config_path.parent)
     runner = LoadRunner(config, base_dir=config_path.parent, config_path=config_path)
     result = runner.execute()
     render_summary(result)
+    if runner.ui_server is not None:  # --ui holds the dashboard open after the run
+        Console().print(
+            f"\ndashboard still serving at {runner.ui_server.url} — Ctrl-C to exit"
+        )
+        try:
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            runner.ui_server.stop()
     return 0
 
 
@@ -110,6 +124,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p_run = sub.add_parser("run", help="execute a load test")
     p_run.add_argument("config", help="path to the YAML run config")
+    p_run.add_argument("--ui", action="store_true",
+                       help="serve the live dashboard (held open after the run)")
+    p_run.add_argument("--ui-port", type=int, default=None,
+                       help="dashboard port (implies --ui; default 8787)")
     p_run.set_defaults(fn=_cmd_run)
 
     p_validate = sub.add_parser("validate", help="compile the plan without sending traffic")

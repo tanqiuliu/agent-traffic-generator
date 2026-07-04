@@ -31,6 +31,12 @@ class PrometheusConfig(_Model):
     host: str = "127.0.0.1"
 
 
+class UiConfig(_Model):
+    port: int = 8787
+    host: str = "127.0.0.1"
+    hold: bool = False  # keep serving after the run finishes (Ctrl-C to exit)
+
+
 class OtlpConfig(_Model):
     endpoint: str                      # collector base URL; /v1/metrics is appended
     interval: str | float = "10s"
@@ -49,6 +55,7 @@ class RunConfig(_Model):
     modules: list[str] = Field(default_factory=list)
     prometheus: PrometheusConfig | None = None
     otlp: OtlpConfig | None = None
+    ui: UiConfig | None = None
 
 
 class CredentialsConfig(_Model):

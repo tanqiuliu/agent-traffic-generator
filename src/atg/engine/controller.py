@@ -39,6 +39,8 @@ class LoadRunner:
         self.out_dir: Path | None = None
         self._store: MetricsStore | None = None
         self._exporters: list[Any] = []
+        self.ui_server: Any = None
+        self._ui_state: Any = None
 
     # -- worker sizing --------------------------------------------------------
 
@@ -63,6 +65,8 @@ class LoadRunner:
         self.aggregator.add_dict(data)
         if self._store is not None:
             self._store.add(data)
+        if self._ui_state is not None:
+            self._ui_state.add(data)
         if self._jsonl is not None:
             self._jsonl.write(json.dumps(data) + "\n")
         outcome = data.get("outcome")
@@ -101,6 +105,7 @@ class LoadRunner:
                 self.out_dir / "transactions.jsonl", "w"
             )
         self._start_exporters()
+        self._start_ui()
 
         workers = self.worker_count()
         self.console.log(f"run {run_cfg.name!r}: {len(self.config.scenarios)} scenario(s), "
@@ -117,6 +122,11 @@ class LoadRunner:
                 self._jsonl.close()
             for exporter in self._exporters:
                 exporter.stop()
+            if self._ui_state is not None:
+                self._ui_state.finished = True
+            if self.ui_server is not None and not (run_cfg.ui and run_cfg.ui.hold):
+                self.ui_server.stop()
+                self.ui_server = None
         self._maybe_progress(force=True)
 
         summary = self.aggregator.summary()
@@ -155,6 +165,17 @@ class LoadRunner:
                                 interval=run_cfg.otlp.interval_seconds())
             otlp.start()
             self._exporters.append(otlp)
+
+    def _start_ui(self) -> None:
+        if self.config.run.ui is None:
+            return
+        from atg.ui import UIServer, UIState
+
+        self._ui_state = UIState(self.config.run.name)
+        self.ui_server = UIServer(self._ui_state, port=self.config.run.ui.port,
+                                  host=self.config.run.ui.host)
+        self.ui_server.start()
+        self.console.log(f"dashboard at {self.ui_server.url}")
 
     async def _run_inline(self) -> None:
         stopping = False
