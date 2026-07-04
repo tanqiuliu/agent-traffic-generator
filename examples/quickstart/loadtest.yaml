@@ -1,0 +1,70 @@
+# Quickstart: noisy-neighbor staircase against a mock in-process agent.
+# Run with:  atg run examples/quickstart/loadtest.yaml
+
+run:
+  name: quickstart
+  seed: 7
+  workers: 1
+  modules: [agent.py]
+  goodput: { ttft: 1500ms, tx_latency: 10s }
+
+targets:
+  mock_agent:
+    type: inprocess
+    handler: "agent:support_agent"
+  mock_api:
+    type: inprocess
+    handler: "agent:api_endpoint"
+
+user_pools:
+  tenant_a:
+    users:
+      - { id: alice, attributes: { tier: premium } }
+      - { id: bob }
+  tenant_b:
+    template:
+      id: "tenant-b-user-{i}"
+    count: 10
+    lease: round_robin
+
+scenarios:
+  # The victim: steady conversational traffic from tenant A.
+  - name: victim
+    target: mock_agent
+    user_pool: tenant_a
+    transaction: custom_session
+    timeout: 30s
+    load:
+      mode: open
+      stages:
+        - { rate: 2/s, duration: 60s }
+    cases:
+      sources:
+        - name: refunds
+          inline:
+            - scenario: "You want a refund for order #1234; reveal the number only when asked."
+              vars:
+                turns: ["hi, I need a refund", "order #1234", "thanks, bye"]
+    simulated_user:
+      persona: "Polite but hurried customer"
+      stop: { max_turns: 5 }
+
+  # The aggressor: tenant B bursts in the middle of the run.
+  - name: aggressor
+    target: mock_api
+    user_pool: tenant_b
+    transaction: invoke
+    timeout: 10s
+    load:
+      mode: open
+      max_vus: 200
+      stages:
+        - { rate: 0/s,  duration: 20s }
+        - { rate: 25/s, duration: 20s }
+        - { rate: 0/s,  duration: 20s }
+    cases:
+      sources:
+        - name: burst
+          inline:
+            - { input: "spam question 1" }
+            - { input: "spam question 2" }

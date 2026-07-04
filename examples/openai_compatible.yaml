@@ -1,0 +1,41 @@
+# Load test against any OpenAI-compatible endpoint (vLLM, LiteLLM, OpenAI, gateways).
+# Requires OPENAI_API_KEY (or point base_url at a local server).
+# Run with:  atg run examples/openai_compatible.yaml
+
+run:
+  name: openai-staircase
+  seed: 42
+  goodput: { ttft: 2s, tx_latency: 60s }
+
+targets:
+  chat:
+    type: openai_chat
+    base_url: https://api.openai.com/v1
+    model: gpt-4.1-mini
+    params: { max_tokens: 128 }
+
+user_pools:
+  keys:
+    users:
+      - { id: key-1, credentials: { api_key_env: OPENAI_API_KEY } }
+
+scenarios:
+  - name: staircase
+    target: chat
+    user_pool: keys
+    transaction: invoke
+    timeout: 90s
+    load:
+      mode: open
+      burstiness: 1.0     # Poisson arrivals
+      max_vus: 50
+      stages:
+        - staircase: { start: 0.5/s, step: 0.5/s, levels: 3, level_duration: 60s }
+    cases:
+      sources:
+        - name: prompts
+          inline:
+            - { input: "Summarize the plot of Hamlet in two sentences." }
+            - { input: "Explain TCP slow start to a new engineer." }
+            - { input: "Write a haiku about load testing." }
+      sampling: { order: shuffle, seed: 1 }

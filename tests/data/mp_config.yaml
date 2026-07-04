@@ -1,0 +1,18 @@
+run:
+  name: mp-test
+  workers: 2
+  modules: [mp_handlers.py]
+
+targets:
+  echo:
+    type: inprocess
+    handler: "mp_handlers:echo"
+
+scenarios:
+  - name: spread
+    target: echo
+    transaction: invoke
+    load:
+      mode: open
+      stages:
+        - { rate: 20/s, duration: 1s }

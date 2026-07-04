@@ -1,0 +1,116 @@
+"""ATG command line: run / validate / plan / report."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from rich.console import Console
+
+from atg.config.loader import import_run_modules, load_config
+from atg.config.parsing import StageSpec
+
+
+def _cmd_run(args: argparse.Namespace) -> int:
+    from atg.engine.controller import LoadRunner
+    from atg.report.console import render_summary
+
+    config_path = Path(args.config).resolve()
+    config = load_config(config_path)
+    import_run_modules(config, config_path.parent)
+    runner = LoadRunner(config, base_dir=config_path.parent)
+    result = runner.execute()
+    render_summary(result)
+    return 0
+
+
+def _cmd_validate(args: argparse.Namespace) -> int:
+    console = Console()
+    config_path = Path(args.config).resolve()
+    config = load_config(config_path)
+    import_run_modules(config, config_path.parent)
+    from atg.engine.transactions import resolve_transaction
+
+    for scenario in config.scenarios:
+        scenario.load.compiled_stages()
+        resolve_transaction(scenario.transaction)
+    console.print(f"[green]OK[/green] {config_path.name}: "
+                  f"{len(config.scenarios)} scenario(s), "
+                  f"{len(config.targets)} target(s), "
+                  f"{len(config.user_pools)} user pool(s)")
+    return 0
+
+
+def _render_stage_chart(console: Console, name: str, stages: list[StageSpec],
+                        mode: str) -> None:
+    total = sum(s.duration for s in stages)
+    console.print(f"\n[bold]{name}[/bold]  (mode={mode}, total {total:.0f}s)")
+    if mode == "closed":
+        for i, stage in enumerate(stages):
+            console.print(f"  stage {i}: concurrency={stage.concurrency} "
+                          f"for {stage.duration:.0f}s")
+        return
+    peak = max(max(s.start_rate, s.end_rate) for s in stages) or 1.0
+    width = 60
+    for i, stage in enumerate(stages):
+        points = (0.0, 1.0) if stage.start_rate != stage.end_rate else (0.0,)
+        for frac in points:
+            rate = stage.rate_at(stage.duration * frac)
+            bar = "█" * max(1, int(rate / peak * width)) if rate > 0 else ""
+            label = f"stage {i}" if frac == 0.0 else "      ↳"
+            console.print(f"  {label} {rate:8.2f}/s ({stage.duration:.0f}s) |{bar}")
+
+
+def _cmd_plan(args: argparse.Namespace) -> int:
+    console = Console()
+    config_path = Path(args.config).resolve()
+    config = load_config(config_path)
+    for scenario in config.scenarios:
+        stages = scenario.load.compiled_stages()
+        _render_stage_chart(console, scenario.name, stages, scenario.load.mode)
+    return 0
+
+
+def _cmd_report(args: argparse.Namespace) -> int:
+    from atg.report.console import render_summary
+
+    with open(args.run_json) as f:
+        result = json.load(f)
+    render_summary(result)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="atg", description="Agent Traffic Generator — load testing for agentic systems"
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_run = sub.add_parser("run", help="execute a load test")
+    p_run.add_argument("config", help="path to the YAML run config")
+    p_run.set_defaults(fn=_cmd_run)
+
+    p_validate = sub.add_parser("validate", help="compile the plan without sending traffic")
+    p_validate.add_argument("config")
+    p_validate.set_defaults(fn=_cmd_validate)
+
+    p_plan = sub.add_parser("plan", help="render the rate-vs-time schedule")
+    p_plan.add_argument("config")
+    p_plan.set_defaults(fn=_cmd_plan)
+
+    p_report = sub.add_parser("report", help="re-render a report from run.json")
+    p_report.add_argument("run_json")
+    p_report.set_defaults(fn=_cmd_report)
+
+    args = parser.parse_args(argv)
+    try:
+        return args.fn(args)
+    except (ValueError, FileNotFoundError, NotImplementedError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
