@@ -577,6 +577,11 @@ Extras: `atg[bedrock]` (aioboto3), `atg[anthropic]`, `atg[openai]`, `atg[hf]` (d
 
 ## 15. Future plans (post-v1)
 
+> **Status update:** items originally listed here as future work have started landing in
+> 0.1: the web UI (`atg run --ui`, SSE + self-contained page — v1 of item 1, without live
+> rate controls or the transcript browser yet), Prometheus/OTLP export, `atg replay`, and
+> the Anthropic/Bedrock/A2A adapters (item 5 partially). See CHANGELOG.md.
+
 Roughly in priority order:
 
 1. **Web UI.** A first-party dashboard served by the controller (`atg run --ui`): live charts of

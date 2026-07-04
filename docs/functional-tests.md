@@ -56,6 +56,11 @@ in-flight requests. `tests/functional/conftest.py` provides the server fixture a
 | F11 | CLI contract: run/validate/report exit codes + artifacts (§12) | subprocess `python -m atg.cli` | `test_cli_blackbox.py` |
 | F12 | Multiprocess workers share rate & user pools (§5.1, req 1) | workers=2 via CLI; all partitioned users observed server-side | `test_cli_blackbox.py::test_multiprocess_run_covers_all_partitions` |
 | F13 | Failure taxonomy: error vs timeout outcomes (§7) | 500s → `error`, hangs → `timeout` in run.json | `test_failures.py` |
+| F14 | Anthropic / A2A adapters (§8) | mock protocol servers: SSE streaming + history growth; JSON-RPC task continuity across turns | `test_adapters.py` |
+| F15 | Bedrock adapter (§8) | live Converse/ConverseStream against Amazon Nova Micro; opt-in via `ATG_BEDROCK_LIVE=1` | `test_bedrock_live.py` |
+| F16 | Prometheus / OTLP export (§11) | live mid-run scrape with growing counters; OTLP push whose sums match run.json | `test_observability.py` |
+| F17 | Replay (§12) | identical case input re-sent with original seed; default-to-first-failure selection | `test_replay.py` |
+| F18 | Web dashboard (§15.1) | page served self-contained; snapshot fills mid-run; SSE pushes events | `test_ui.py` |
 
 Deliberately not covered here: SIGINT handling (flaky in CI; covered manually), LLM-simulated
 users against real LLM APIs (cost; the mock-LLM contract is identical), and multi-host
