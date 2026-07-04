@@ -24,7 +24,7 @@ scenarios:
       mode: open
       max_vus: 5
       stages:
-        - { rate: 1/s, duration: 5s }    # exactly 5 arrivals for the 5 scenarios
+        - { rate: 1/s, duration: 30s }    # stops early once all 5 scenarios are consumed
     cases:
       sources:
         - name: situations
@@ -43,4 +43,4 @@ scenarios:
         api_key_env: DEEPSEEK_API_KEY
         params: { temperature: 0.7, max_tokens: 500 }
       stop: { max_turns: 6, timeout: 200s, max_errors: 2 }
-      token_budget: 30000        # deepseek-v4-pro spends ~100 reasoning tokens per call
+      token_budget: 3000000        # deepseek-v4-pro spends ~100 reasoning tokens per call

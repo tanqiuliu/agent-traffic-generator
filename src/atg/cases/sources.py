@@ -125,6 +125,13 @@ class CaseFeed:
         self._weights = weights
         self._iters = [itertools.cycle(p) if cfg.sampling.replacement else iter(p)
                        for p in pools]
+        # Remaining-case counter (no-replacement feeds only) lets the engine stop
+        # launching the moment the corpus is consumed instead of on a failed next().
+        self._remaining = None if cfg.sampling.replacement else sum(len(p) for p in pools)
+
+    @property
+    def has_more(self) -> bool:
+        return self._remaining is None or self._remaining > 0
 
     def next(self) -> TestCase:
         """Return the next case; raises CaseExhausted when a no-replacement feed is dry."""
@@ -135,9 +142,12 @@ class CaseFeed:
             if self._cfg.sampling.order == "random" and self._cfg.sampling.replacement:
                 return self._rng.choice(self._pools[idx])
             try:
-                return next(self._iters[idx])
+                case = next(self._iters[idx])
             except StopIteration:
                 continue
+            if self._remaining is not None:
+                self._remaining -= 1
+            return case
         raise CaseExhausted()
 
     @property
@@ -149,6 +159,7 @@ class EmptyFeed:
     """Feed for scenarios with no case config: yields an empty case forever."""
 
     on_exhausted = "hold"
+    has_more = True
 
     def next(self) -> TestCase:
         return EMPTY_CASE

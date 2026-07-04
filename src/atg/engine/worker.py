@@ -104,6 +104,11 @@ class ScenarioRuntime:
         return base + (1 if self.worker_index < remainder else 0)
 
     def _launch(self, stage: int) -> None:
+        if not self.feed.has_more and self.feed.on_exhausted == "stop":
+            # Corpus consumed: end the scenario cleanly rather than recording
+            # arrivals that could never have run as max_vus drops.
+            self._exhausted = True
+            return
         if not self.governor.try_acquire():
             self.emit(TxRecord(scenario=self.scenario.name, stage=stage, outcome=DROPPED,
                                drop_reason=DROP_MAX_VUS, user_pool=self.pool.name))

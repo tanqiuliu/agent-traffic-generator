@@ -149,6 +149,26 @@ def test_case_exhaustion_stops_run(tmp_path):
     assert result["run"]["duration_s"] < 4.0  # stopped early, not after 5s
 
 
+def test_exhausted_corpus_does_not_count_drops(tmp_path):
+    """After the corpus is consumed, remaining scheduled arrivals must end the
+    scenario — not pile up as max_vus drops while in-flight work finishes.
+    (Regression: examples/realworld with a 30s stage and 5 cases logged 11
+    phantom drops.)"""
+    result = _run(
+        tmp_path,
+        [{"name": "finite", "target": "t", "transaction": "invoke", "timeout": "5s",
+          "cases": {"sources": [{"inline": [{"input": i} for i in range(5)]}],
+                    "sampling": {"replacement": False, "on_exhausted": "stop"}},
+          "load": {"mode": "open", "max_vus": 5,
+                   "stages": [{"rate": "20/s", "duration": "3s"}]}}],
+        {"t": SLOW_TARGET},  # 0.4s per tx: all 5 slots busy when arrival 6 fires
+    )
+    sc = result["summary"]["scenarios"]["finite"]
+    assert sc["outcomes"]["success"] == 5
+    assert sc["outcomes"].get("dropped", 0) == 0, sc
+    assert result["run"]["duration_s"] < 2.5  # ended on exhaustion, not at stage end
+
+
 def test_artifacts_written(tmp_path):
     _run(
         tmp_path,
