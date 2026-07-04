@@ -1,0 +1,46 @@
+# Real-world example: LLM-simulated customers vs a Strands tool-calling agent,
+# both backed by DeepSeek. See README.md for setup; costs real API tokens.
+#
+# Run with:  atg run examples/realworld/loadtest.yaml
+
+run:
+  name: realworld-bookstore
+  seed: 11
+  workers: 1
+  modules: [target_agent.py]
+  goodput: { tx_latency: 120s }
+
+targets:
+  bookstore:
+    type: inprocess
+    handler: "target_agent:bookstore_agent"
+
+scenarios:
+  - name: customers
+    target: bookstore
+    transaction: bookstore_session
+    timeout: 240s
+    load:
+      mode: open
+      max_vus: 5
+      stages:
+        - { rate: 1/s, duration: 5s }    # exactly 5 arrivals for the 5 scenarios
+    cases:
+      sources:
+        - name: situations
+          dataset: { path: scenarios.jsonl }
+          map:
+            id: "$.id"
+            scenario: "$.scenario"
+            vars.persona: "$.persona"
+            vars.expect: "$.expect"
+            vars.forbid: "$.forbid"
+      sampling: { replacement: false, on_exhausted: stop }
+    simulated_user:
+      model:
+        base_url: https://api.deepseek.com
+        name: deepseek-v4-pro
+        api_key_env: DEEPSEEK_API_KEY
+        params: { temperature: 0.7, max_tokens: 500 }
+      stop: { max_turns: 6, timeout: 200s, max_errors: 2 }
+      token_budget: 30000        # deepseek-v4-pro spends ~100 reasoning tokens per call
