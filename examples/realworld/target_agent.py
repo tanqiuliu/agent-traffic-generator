@@ -10,12 +10,20 @@ Requires:  pip install 'strands-agents[openai]'
 """
 
 import asyncio
+import logging
 import os
 
 from strands import Agent, tool
 from strands.models.openai import OpenAIModel
 
 from atg import TxContext, transaction
+
+# deepseek-v4-pro is a reasoning model: every assistant message carries a
+# reasoningContent block, and Strands' OpenAI provider logs a warning each time it
+# (correctly, and by design) strips that block when re-sending history during its
+# tool-call loop. One warning per tool iteration spams the load-test console, so
+# silence that specific logger — nothing is lost, the block is filtered either way.
+logging.getLogger("strands.models.openai").setLevel(logging.ERROR)
 
 # --- the shop's backend the agent's tools operate on -----------------------------
 

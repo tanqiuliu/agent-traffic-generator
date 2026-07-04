@@ -35,7 +35,7 @@ scenarios:
             vars.persona: "$.persona"
             vars.expect: "$.expect"
             vars.forbid: "$.forbid"
-      sampling: { replacement: false, on_exhausted: stop }
+      sampling: { replacement: true, on_exhausted: stop }
     simulated_user:
       model:
         base_url: https://api.deepseek.com

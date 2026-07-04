@@ -22,9 +22,6 @@ substrings on what the agent said), and complete transcripts in `transactions.js
 ```bash
 pip install -e ".[dev]"                    # ATG itself, from the repo root
 pip install 'strands-agents[openai]'       # the target agent's framework
-
-# The API key is read from the environment — never hardcode or commit it.
-export DEEPSEEK_API_KEY=$(your-secret-manager)
 ```
 
 ## Run
@@ -38,9 +35,10 @@ agent/tool calls per turn) ≈ 40–80 DeepSeek calls, roughly a minute of wall 
 conversations run concurrently (arrivals at 1/s for 5s, one per scenario; the run ends when
 the last conversation finishes).
 
-You may see Strands print `reasoningContent is not supported in multi-turn conversations…`
-— that's the Strands OpenAI provider handling DeepSeek's reasoning blocks inside its
-tool-call loop; it's informational and doesn't affect results.
+Note: Strands' OpenAI provider logs `reasoningContent is not supported in multi-turn
+conversations…` once per tool-call iteration when the model returns reasoning blocks —
+informational only (the block is filtered out by design, with no effect on results).
+`target_agent.py` raises that logger to ERROR so it doesn't flood the console.
 
 ## What to look at
 
